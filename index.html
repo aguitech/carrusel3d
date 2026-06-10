@@ -1,610 +1,180 @@
 <!DOCTYPE html>
-<html>
+<html lang="es">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>🏎️ Lancer · GT-R · Mustang — 3D Showroom</title>
+  <link rel="icon" type="image/svg+xml" href="favicon.svg" />
+  <meta name="theme-color" content="#0a0a14" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;900&family=Inter:wght@400;500;600;800&display=swap" rel="stylesheet" />
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+    html, body { width: 100%; height: 100%; overflow: hidden; font-family: 'Inter', system-ui, sans-serif; background: #050510; color: #fff; touch-action: none; user-select: none; }
+    canvas { display: block; touch-action: none; }
 
-<script src="https://aframe.io/releases/1.5.0/aframe.min.js"></script>
+    /* ---------- TOP BAR ---------- */
+    .topbar { position: fixed; top: 0; left: 0; right: 0; padding: 16px 24px; display: flex; align-items: center; justify-content: space-between; z-index: 10; pointer-events: none; }
+    .brand { font-family: 'Orbitron', sans-serif; font-weight: 900; font-size: 16px; letter-spacing: 3px; color: #fff; text-shadow: 0 2px 12px rgba(0,0,0,0.6); }
+    .brand span { color: #ff2e63; }
+    .topbar-stats { display: flex; gap: 12px; pointer-events: auto; }
+    .topbar-stats .pill { font-family: 'Orbitron', sans-serif; font-size: 11px; font-weight: 700; letter-spacing: 1.5px; padding: 6px 12px; border-radius: 999px; background: rgba(0,0,0,0.6); backdrop-filter: blur(10px); border: 1px solid rgba(255,255,255,0.1); color: #c0c0e0; }
+    .topbar-stats .pill strong { color: #ffe66d; margin-left: 4px; }
 
-<style>
-html, body {
-    margin: 0;
-    width: 100%;
-    height: 100%;
-    overflow: hidden;
-    touch-action: none;
-    overscroll-behavior: none;
-    background: #050515;
-}
+    /* ---------- CAR TABS ---------- */
+    .car-tabs { position: fixed; top: 70px; left: 50%; transform: translateX(-50%); display: flex; gap: 6px; background: rgba(0,0,0,0.7); backdrop-filter: blur(12px); padding: 6px; border-radius: 16px; border: 1px solid rgba(255,255,255,0.1); z-index: 10; }
+    .car-tab { background: transparent; border: 0; color: #a0a0c0; font-family: 'Orbitron', sans-serif; font-size: 12px; font-weight: 700; letter-spacing: 1.5px; padding: 10px 18px; border-radius: 10px; cursor: pointer; transition: all 0.25s; display: flex; align-items: center; gap: 8px; }
+    .car-tab:hover { color: #fff; background: rgba(255,255,255,0.05); }
+    .car-tab.active { color: #fff; background: linear-gradient(135deg, rgba(255, 46, 99, 0.4), rgba(255, 107, 53, 0.4)); box-shadow: 0 4px 16px rgba(255,46,99,0.3); }
+    .car-tab__dot { width: 10px; height: 10px; border-radius: 50%; box-shadow: 0 0 8px currentColor; }
 
-canvas {
-    touch-action: none !important;
-}
+    /* ---------- LEFT: SPEC PANEL ---------- */
+    .spec-panel { position: fixed; left: 24px; top: 50%; transform: translateY(-50%); background: rgba(0,0,0,0.65); backdrop-filter: blur(12px); border: 1px solid rgba(255,255,255,0.08); border-radius: 18px; padding: 24px; max-width: 320px; z-index: 9; transition: all 0.4s; }
+    .spec-panel h2 { font-family: 'Orbitron', sans-serif; font-size: 22px; font-weight: 900; letter-spacing: 1px; margin-bottom: 4px; }
+    .spec-panel .sub { font-size: 12px; color: #a0a0c0; letter-spacing: 1px; text-transform: uppercase; margin-bottom: 16px; }
+    .spec-panel .desc { font-size: 13px; line-height: 1.5; color: #d0d0e0; margin-bottom: 20px; }
+    .spec-row { display: flex; align-items: center; gap: 12px; padding: 8px 0; }
+    .spec-row__label { font-size: 11px; color: #a0a0c0; letter-spacing: 1.5px; text-transform: uppercase; flex: 0 0 90px; }
+    .spec-row__bar { flex: 1; height: 6px; background: rgba(255,255,255,0.08); border-radius: 999px; overflow: hidden; }
+    .spec-row__fill { height: 100%; background: linear-gradient(90deg, #ff2e63, #ffe66d); border-radius: 999px; transition: width 0.5s cubic-bezier(0.4, 0, 0.2, 1); }
+    .spec-row__num { font-family: 'Orbitron', sans-serif; font-size: 13px; font-weight: 700; color: #ffe66d; flex: 0 0 36px; text-align: right; }
 
-#ui {
-    position: fixed;
-    bottom: 20px;
-    left: 0;
-    right: 0;
-    text-align: center;
-    pointer-events: none;
-    z-index: 100;
-    font-family: monospace;
-}
+    /* ---------- RIGHT: COLOR PICKER + ACTIONS ---------- */
+    .side-panel { position: fixed; right: 24px; top: 50%; transform: translateY(-50%); display: flex; flex-direction: column; gap: 16px; z-index: 9; max-width: 220px; }
+    .panel-card { background: rgba(0,0,0,0.65); backdrop-filter: blur(12px); border: 1px solid rgba(255,255,255,0.08); border-radius: 16px; padding: 18px; }
+    .panel-card h3 { font-family: 'Orbitron', sans-serif; font-size: 11px; font-weight: 700; letter-spacing: 2px; color: #a0a0c0; margin-bottom: 12px; text-transform: uppercase; }
+    .color-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+    .color-swatch { width: 100%; aspect-ratio: 1; border-radius: 10px; cursor: pointer; border: 2px solid transparent; transition: all 0.2s; box-shadow: 0 2px 8px rgba(0,0,0,0.3); }
+    .color-swatch:hover { transform: scale(1.1); }
+    .color-swatch.active { border-color: #fff; box-shadow: 0 0 0 2px #ff2e63, 0 4px 12px rgba(255,46,99,0.4); }
 
-#level-badge {
-    display: inline-block;
-    background: rgba(0,0,0,0.85);
-    color: #ffaa44;
-    padding: 8px 20px;
-    border-radius: 40px;
-    font-size: 14px;
-    font-weight: bold;
-    letter-spacing: 2px;
-    backdrop-filter: blur(8px);
-    border: 1px solid #ffaa44;
-    transition: opacity 0.3s;
-}
+    .action-btn { display: flex; align-items: center; gap: 10px; width: 100%; padding: 12px 14px; background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.1); color: #fff; font-family: 'Orbitron', sans-serif; font-size: 12px; font-weight: 700; letter-spacing: 1px; border-radius: 10px; cursor: pointer; transition: all 0.2s; }
+    .action-btn:hover { background: rgba(255,46,99,0.2); border-color: #ff2e63; }
+    .action-btn.active { background: rgba(78,204,163,0.2); border-color: #4ecca3; }
 
-#distance-info {
-    position: fixed;
-    bottom: 20px;
-    right: 20px;
-    background: rgba(0,0,0,0.7);
-    color: #88aaff;
-    padding: 6px 12px;
-    border-radius: 20px;
-    font-size: 11px;
-    font-family: monospace;
-    pointer-events: none;
-    z-index: 100;
-}
+    /* ---------- COMPARE TABLE ---------- */
+    .compare-bar { position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%); background: rgba(0,0,0,0.85); backdrop-filter: blur(12px); border: 1px solid rgba(255,255,255,0.1); border-radius: 16px; padding: 14px 18px; display: none; gap: 0; z-index: 10; max-width: 95vw; }
+    .compare-bar.visible { display: flex; }
+    .compare-cell { padding: 0 18px; border-right: 1px solid rgba(255,255,255,0.08); }
+    .compare-cell:last-child { border-right: 0; }
+    .compare-cell__name { font-family: 'Orbitron', sans-serif; font-size: 10px; letter-spacing: 1.5px; color: #a0a0c0; margin-bottom: 4px; }
+    .compare-cell__val { font-family: 'Orbitron', sans-serif; font-size: 14px; font-weight: 700; color: #ffe66d; }
 
-#instructions {
-    position: fixed;
-    bottom: 20px;
-    left: 20px;
-    background: rgba(0,0,0,0.7);
-    color: white;
-    padding: 6px 12px;
-    border-radius: 20px;
-    font-size: 10px;
-    font-family: monospace;
-    pointer-events: none;
-    z-index: 100;
-}
+    /* ---------- HINT ---------- */
+    .hint { position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%); font-family: 'Orbitron', sans-serif; font-size: 11px; letter-spacing: 2px; color: rgba(255,255,255,0.5); z-index: 8; pointer-events: none; text-align: center; }
+    .hint kbd { background: rgba(255,255,255,0.1); padding: 2px 6px; border-radius: 4px; font-family: inherit; color: #fff; }
 
-#debug-panel {
-    position: fixed;
-    top: 10px;
-    right: 10px;
-    background: rgba(0,0,0,0.9);
-    color: #0f0;
-    font-family: monospace;
-    font-size: 10px;
-    padding: 8px 12px;
-    border-radius: 8px;
-    z-index: 10000;
-    pointer-events: none;
-    border: 1px solid #0f0;
-    backdrop-filter: blur(4px);
-    min-width: 230px;
-    text-align: left;
-    font-weight: bold;
-}
+    /* ---------- LOADING ---------- */
+    #loading { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; background: #050510; z-index: 100; flex-direction: column; gap: 20px; transition: opacity 0.5s; }
+    #loading.hidden { opacity: 0; pointer-events: none; }
+    .loader-ring { width: 60px; height: 60px; border: 3px solid rgba(255,46,99,0.2); border-top-color: #ff2e63; border-radius: 50%; animation: spin 0.8s linear infinite; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .loader-text { font-family: 'Orbitron', sans-serif; font-size: 12px; letter-spacing: 3px; color: #a0a0c0; }
+    .loader-bar { width: 200px; height: 4px; background: rgba(255,255,255,0.05); border-radius: 999px; overflow: hidden; }
+    .loader-bar__fill { height: 100%; background: linear-gradient(90deg, #ff2e63, #ffe66d); width: 0%; transition: width 0.3s; }
 
-@media (max-width: 768px) {
-    #level-badge { font-size: 11px; padding: 5px 12px; }
-    #distance-info, #instructions { font-size: 8px; }
-    #debug-panel { font-size: 8px; min-width: 190px; top: 5px; right: 5px; padding: 4px 8px; }
-}
-</style>
+    /* ---------- MOBILE ---------- */
+    @media (max-width: 768px) {
+      .spec-panel { left: 12px; right: 12px; max-width: none; top: auto; bottom: 70px; transform: none; padding: 14px 16px; }
+      .spec-panel h2 { font-size: 18px; }
+      .side-panel { display: none; }
+      .car-tabs { top: 60px; padding: 4px; }
+      .car-tab { padding: 8px 12px; font-size: 10px; letter-spacing: 1px; }
+      .topbar { padding: 10px 14px; }
+      .brand { font-size: 13px; }
+      .topbar-stats .pill { font-size: 9px; padding: 4px 8px; }
+      .hint { display: none; }
+    }
+  </style>
 </head>
-
 <body>
+  <div id="loading">
+    <div class="loader-ring"></div>
+    <div class="loader-bar"><div class="loader-bar__fill" id="loaderBar"></div></div>
+    <div class="loader-text" id="loaderText">CARGANDO SHOWROOM…</div>
+  </div>
 
-<div id="ui">
-    <div id="level-badge">NIVEL 3</div>
-</div>
-<div id="distance-info">📏 DISTANCIA: 6.4</div>
-<div id="instructions">
-    ◀ ▶ GIRAR &nbsp;&nbsp;|&nbsp;&nbsp; ▲ ▼ CAMBIAR NIVEL &nbsp;&nbsp;|&nbsp;&nbsp; ✌️ PINCH ZOOM
-</div>
+  <div class="topbar">
+    <div class="brand">LGM <span>SHOWROOM</span></div>
+    <div class="topbar-stats">
+      <div class="pill">FPS <strong id="fps">60</strong></div>
+      <div class="pill">3D <strong>READY</strong></div>
+    </div>
+  </div>
 
-<div id="debug-panel">
-    🔍 DEBUG<br>
-    🎯 target: <span id="debug_target">0</span><br>
-    📍 pos: <span id="debug_pos">0</span><br>
-    ⚡ vel: <span id="debug_vel">0</span><br>
-    🖱️ drag: <span id="debug_drag">false</span><br>
-    ✋ gesture: <span id="debug_gesture">null</span><br>
-    🏆 level: <span id="debug_level">0</span><br>
-    📜 scroll: <span id="debug_scroll">0</span><br>
-    🔒 snapLock: <span id="debug_snapLock">false</span>
-</div>
+  <div class="car-tabs" id="carTabs">
+    <button class="car-tab active" data-car="0">
+      <div class="car-tab__dot" style="background:#c4212c;color:#c4212c;"></div>
+      LANCER
+    </button>
+    <button class="car-tab" data-car="1">
+      <div class="car-tab__dot" style="background:#4d8eff;color:#4d8eff;"></div>
+      GT-R
+    </button>
+    <button class="car-tab" data-car="2">
+      <div class="car-tab__dot" style="background:#1f5a2d;color:#1f5a2d;"></div>
+      MUSTANG
+    </button>
+  </div>
 
-<a-scene
-    embedded
-    stats="true"
-    renderer="antialias:true; alpha:false"
-    background="color: #050515">
+  <div class="spec-panel" id="specPanel">
+    <h2 id="carName">Lancer Evo</h2>
+    <div class="sub" id="carSub">Mitsubishi · AWD</div>
+    <p class="desc" id="carDesc">Ralliart clásico. Balance total, drift controlado, listo para el rally.</p>
+    <div class="spec-row">
+      <div class="spec-row__label">Velocidad</div>
+      <div class="spec-row__bar"><div class="spec-row__fill" id="statSpeed" style="width:85%"></div></div>
+      <div class="spec-row__num" id="numSpeed">85</div>
+    </div>
+    <div class="spec-row">
+      <div class="spec-row__label">Aceleración</div>
+      <div class="spec-row__bar"><div class="spec-row__fill" id="statAccel" style="width:80%"></div></div>
+      <div class="spec-row__num" id="numAccel">80</div>
+    </div>
+    <div class="spec-row">
+      <div class="spec-row__label">Manejo</div>
+      <div class="spec-row__bar"><div class="spec-row__fill" id="statHandling" style="width:90%"></div></div>
+      <div class="spec-row__num" id="numHandling">90</div>
+    </div>
+  </div>
 
-    <a-camera
-        id="camera"
-        position="0 0 6.4"
-        look-controls="enabled:false"
-        wasd-controls="enabled:false">
-        <a-cursor
-            material="color: #ffaa44; shader: flat; opacity: 0.7"
-            geometry="primitive: ring; radiusOuter: 0.02; radiusInner: 0.012"
-            position="0 0 -0.8">
-            <a-animation
-                attribute="scale"
-                dur="1000"
-                from="1 1 1"
-                to="1.3 1.3 1.3"
-                direction="alternate"
-                repeat="indefinite"></a-animation>
-        </a-cursor>
-    </a-camera>
+  <div class="side-panel">
+    <div class="panel-card">
+      <h3>🎨 Color del Carro</h3>
+      <div class="color-grid" id="colorGrid"></div>
+    </div>
+    <button class="action-btn" id="autoSpinBtn">↻ SPIN AUTO</button>
+    <button class="action-btn" id="resetViewBtn">⌖ RESET VISTA</button>
+  </div>
 
-    <a-entity id="carouselRoot"></a-entity>
+  <div class="compare-bar" id="compareBar">
+    <div class="compare-cell">
+      <div class="compare-cell__name">🏆 MEJOR VEL</div>
+      <div class="compare-cell__val" id="cmpSpeed">GT-R · 95</div>
+    </div>
+    <div class="compare-cell">
+      <div class="compare-cell__name">⚡ MEJOR ACEL</div>
+      <div class="compare-cell__val" id="cmpAccel">Mustang · 92</div>
+    </div>
+    <div class="compare-cell">
+      <div class="compare-cell__name">🎯 MEJOR MANEJO</div>
+      <div class="compare-cell__val" id="cmpHandling">GT-R · 95</div>
+    </div>
+  </div>
 
-    <!-- Luces -->
-    <a-light type="ambient" color="#404060" intensity="0.6"></a-light>
-    <a-light type="directional" position="5 10 5" intensity="0.9" color="#ffffff"></a-light>
-    <a-light type="directional" position="-4 6 -6" intensity="0.5" color="#88aaff"></a-light>
-    <a-light type="point" position="0 -3 0" intensity="0.3" color="#ffaa66"></a-light>
+  <div class="hint" id="hint">
+    <kbd>DRAG</kbd> rotar · <kbd>SCROLL</kbd> zoom · <kbd>DOBLE TAP</kbd> comparar
+  </div>
 
-    <!-- Piso reflectante -->
-    <a-circle radius="12" rotation="-90 0 0" position="0 -3.8 0" color="#0a0a2a" material="metalness:0.7; roughness:0.3"></a-circle>
-
-    <!-- Partículas de fondo -->
-    <a-entity particle-system="preset: snow; particleCount: 400; color: #88aaff; opacity: 0.3; size: 0.05; velocity: 0.03"></a-entity>
-
-    <a-fog type="linear" color="#050515" near="12" far="28"></a-fog>
-
-</a-scene>
-
-<script>
-
-// =====================================================
-// CONFIGURACIÓN
-// =====================================================
-
-const LEVELS = 3;
-const ITEMS = 35;
-const RADIUS = 5.2;
-const LEVEL_SPACING = 1.6;
-const CAM_DISTANCE = 6.4;
-
-const INERTIA_DECAY = 0.88;
-const SNAP_STRENGTH = 0.015;
-
-// Configuración scroll continuo
-const SCROLL_SPEED = 0.19;      // Velocidad del scroll
-const VERTICAL_SMOOTH = 0.08;   // Suavidad del movimiento vertical
-
-// =====================================================
-// ESTADO
-// =====================================================
-
-const root = document.querySelector("#carouselRoot");
-const camera = document.querySelector("#camera");
-
-const state = {
-    activeLevel: 2,
-    verticalPos: 2,
-    verticalVel: 0,
-    dragging: false,
-    gestureMode: null,
-    rings: [],
-    cameraDistance: CAM_DISTANCE,
-    initialPinchDist: 0,
-    initialCameraDist: CAM_DISTANCE,
-    snapLock: false,        // NEW: desactiva snap durante scroll
-    scrollTimer: null       // NEW: temporizador para reactivar snap
-};
-
-let targetVerticalPos = 2;  // Nivel objetivo para scroll
-
-// =====================================================
-// DEBUG UPDATE
-// =====================================================
-
-function updateDebugPanel() {
-    document.getElementById('debug_target').innerText = targetVerticalPos.toFixed(4);
-    document.getElementById('debug_pos').innerText = state.verticalPos.toFixed(4);
-    document.getElementById('debug_vel').innerText = state.verticalVel.toFixed(4);
-    document.getElementById('debug_drag').innerText = state.dragging;
-    document.getElementById('debug_gesture').innerText = state.gestureMode || 'null';
-    document.getElementById('debug_level').innerText = state.activeLevel;
-    document.getElementById('debug_snapLock').innerText = state.snapLock;
-    requestAnimationFrame(updateDebugPanel);
-}
-updateDebugPanel();
-
-// =====================================================
-// CREAR NIVELES Y PLANOS
-// =====================================================
-
-const levelHues = [0, 45, 180, 270, 320];
-
-for(let level = 0; level < LEVELS; level++) {
-    
-    const ring = document.createElement("a-entity");
-    root.appendChild(ring);
-    
-    const ringData = {
-        entity: ring,
-        angle: 0,
-        velocity: 0,
-        items: [],
-        level: level
-    };
-    
-    for(let i = 0; i < ITEMS; i++) {
-        
-        const plane = document.createElement("a-plane");
-        
-        plane.setAttribute("width", "0.95");
-        plane.setAttribute("height", "1.25");
-        
-        const hue = levelHues[level % levelHues.length];
-
-
-        /*
-        plane.setAttribute("material", {
-            shader: "standard",
-            src: "/btl.jpg",
-            repeat: "1 1",
-            metalness: 0.15,
-            roughness: 0.25,
-            color: "#ffffff"
-        });
-        */
-
-        // Generar número de imagen con orden aleatorio por nivel
-        // Crear/obtener el orden aleatorio para este nivel
-        if (!window.imageShuffles) window.imageShuffles = {};
-        if (!window.imageShuffles[level]) {
-            const numbers = Array.from({length: 49}, (_, idx) => idx + 1);
-            // Mezclar (Fisher-Yates)
-            for (let j = numbers.length - 1; j > 0; j--) {
-                const k = Math.floor(Math.random() * (j + 1));
-                [numbers[j], numbers[k]] = [numbers[k], numbers[j]];
-            }
-            window.imageShuffles[level] = numbers;
-        }
-        
-        const imgNum = window.imageShuffles[level][i % 49];
-        const imgNumPadded = imgNum.toString().padStart(3, '0');
-        const imgUrl = `./imgs300/${imgNumPadded}.jpg`;
-
-        plane.setAttribute("material", {
-            shader: "standard",
-            src: imgUrl,
-            repeat: "1 1",
-            metalness: 0.15,
-            roughness: 0.25,
-            color: "#ffffff"
-        });
-
-        
-
-
-        
-        // Barra superior
-        const topBar = document.createElement("a-plane");
-        topBar.setAttribute("width", "0.8");
-        topBar.setAttribute("height", "0.06");
-        topBar.setAttribute("color", `hsl(${hue}, 85%, 65%)`);
-        topBar.setAttribute("position", "0 0.52 0.03");
-        plane.appendChild(topBar);
-        
-        // Barra inferior
-        const bottomBar = document.createElement("a-plane");
-        bottomBar.setAttribute("width", "0.8");
-        bottomBar.setAttribute("height", "0.06");
-        bottomBar.setAttribute("color", `hsl(${hue}, 85%, 65%)`);
-        bottomBar.setAttribute("position", "0 -0.55 0.03");
-        plane.appendChild(bottomBar);
-        
-        ring.appendChild(plane);
-        ringData.items.push(plane);
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+      "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
     }
-    
-    // Luz del nivel
-    const levelLight = document.createElement("a-light");
-    levelLight.setAttribute("type", "point");
-    levelLight.setAttribute("color", `hsl(${levelHues[level % levelHues.length]}, 80%, 60%)`);
-    levelLight.setAttribute("intensity", "0.35");
-    levelLight.setAttribute("distance", "6");
-    levelLight.setAttribute("position", "0 0 0");
-    ring.appendChild(levelLight);
-    
-    state.rings.push(ringData);
-}
-
-// =====================================================
-// INPUT Y GESTOS
-// =====================================================
-
-let startX = 0, startY = 0;
-let totalDx = 0, totalDy = 0;
-
-const scene = document.querySelector("a-scene");
-
-scene.addEventListener("loaded", () => {
-    
-    const canvas = scene.canvas;
-    canvas.style.touchAction = "none";
-    
-    console.log("✅ Escena cargada - Sistema de scroll continuo activado");
-    
-    // ========== POINTER / TOUCH ==========
-    canvas.addEventListener("pointerdown", (e) => {
-        state.dragging = true;
-        startX = e.clientX;
-        startY = e.clientY;
-        totalDx = 0;
-        totalDy = 0;
-        state.gestureMode = null;
-        canvas.setPointerCapture(e.pointerId);
-    });
-    
-    canvas.addEventListener("pointermove", (e) => {
-        if(!state.dragging) return;
-        
-        const dx = e.clientX - startX;
-        const dy = e.clientY - startY;
-        
-        startX = e.clientX;
-        startY = e.clientY;
-        
-        totalDx += dx;
-        totalDy += dy;
-        
-        if(!state.gestureMode) {
-            if(Math.abs(totalDx) > 15) {
-                state.gestureMode = "horizontal";
-            }
-            if(Math.abs(totalDy) > 20 && Math.abs(totalDy) > Math.abs(totalDx)) {
-                state.gestureMode = "vertical";
-            }
-        }
-        
-        if(state.gestureMode === "horizontal") {
-            const ring = state.rings[state.activeLevel];
-            ring.velocity += dx * 0.01;
-        }
-        
-        if(state.gestureMode === "vertical") {
-            state.verticalVel += dy * 0.0004;
-            targetVerticalPos = state.verticalPos;
-        }
-    });
-    
-    // ========== PINCH ZOOM ==========
-    let initialPinchDistance = 0;
-    let initialCameraDistance = CAM_DISTANCE;
-    
-    canvas.addEventListener("touchstart", (e) => {
-        if(e.touches.length === 2) {
-            const dx = e.touches[0].clientX - e.touches[1].clientX;
-            const dy = e.touches[0].clientY - e.touches[1].clientY;
-            initialPinchDistance = Math.sqrt(dx*dx + dy*dy);
-            initialCameraDistance = state.cameraDistance;
-        }
-    });
-    
-    canvas.addEventListener("touchmove", (e) => {
-        if(e.touches.length === 2) {
-            e.preventDefault();
-            const dx = e.touches[0].clientX - e.touches[1].clientX;
-            const dy = e.touches[0].clientY - e.touches[1].clientY;
-            const currentDistance = Math.sqrt(dx*dx + dy*dy);
-            const delta = currentDistance - initialPinchDistance;
-            
-            let newDistance = initialCameraDistance - delta * 0.04;
-            newDistance = Math.max(3.5, Math.min(10, newDistance));
-            state.cameraDistance = newDistance;
-            
-            camera.setAttribute("position", `0 ${camera.getAttribute("position").y} ${state.cameraDistance}`);
-            updateDistanceDisplay();
-        }
-    });
-    
-    // ========== SCROLL (RUEDA DEL MOUSE) ==========
-    canvas.addEventListener("wheel", (e) => {
-        e.preventDefault();
-        
-        // Scroll horizontal
-        if (e.shiftKey || Math.abs(e.deltaX) > Math.abs(e.deltaY)) {
-            const delta = e.deltaX > 0 ? 0.8 : -0.8;
-            const ring = state.rings[state.activeLevel];
-            ring.velocity += delta*0.9;
-            return;
-        }
-        
-        // Scroll vertical - ACTIVAR snapLock para desactivar snap temporalmente
-        state.snapLock = true;
-        
-        // Resetear temporizador
-        if(state.scrollTimer) clearTimeout(state.scrollTimer);
-        state.scrollTimer = setTimeout(() => {
-            state.snapLock = false;
-            console.log("🔓 Snap reactivado");
-        }, 300);
-        
-        // Mover targetVerticalPos libremente (sin límites estrictos)
-        const delta = (e.deltaY > 0 ? SCROLL_SPEED : -SCROLL_SPEED);
-        targetVerticalPos += delta*0.25;
-        
-        // Límites más amplios para permitir overshoot
-        targetVerticalPos = Math.max(-0.5, Math.min(LEVELS - 1 + 0.5, targetVerticalPos));
-        
-        // Actualizar debug
-        const scrollSpan = document.getElementById('debug_scroll');
-        if(scrollSpan) scrollSpan.innerText = e.deltaY.toFixed(2);
-        
-    }, { passive: false });
-    
-    function endDrag() {
-        state.dragging = false;
-        state.gestureMode = null;
-    }
-    
-    canvas.addEventListener("pointerup", endDrag);
-    canvas.addEventListener("pointercancel", endDrag);
-    canvas.addEventListener("pointerleave", endDrag);
-});
-
-// =====================================================
-// UI ACTUALIZACIÓN
-// =====================================================
-
-let lastLevel = -1;
-
-function updateDistanceDisplay() {
-    const distInfo = document.getElementById("distance-info");
-    if(distInfo) {
-        distInfo.innerHTML = `📏 DISTANCIA: ${state.cameraDistance.toFixed(1)}`;
-        distInfo.style.opacity = "1";
-        setTimeout(() => {
-            distInfo.style.opacity = "0.6";
-        }, 1500);
-    }
-}
-
-function updateLevelBadge(level) {
-    if(level === lastLevel) return;
-    lastLevel = level;
-    const badge = document.getElementById("level-badge");
-    if(badge) {
-        badge.textContent = `✦ NIVEL ${level + 1} ✦`;
-        badge.style.opacity = "1";
-        setTimeout(() => {
-            badge.style.opacity = "0.9";
-        }, 300);
-    }
-    if(navigator.vibrate) navigator.vibrate(30);
-}
-
-// =====================================================
-// SISTEMA PRINCIPAL (TICK)
-// =====================================================
-
-AFRAME.registerComponent("carousel-system", {
-    
-    tick: function() {
-        
-        // ========== VERTICAL (CAMBIO DE NIVEL CONTINUO) ==========
-        
-        if(state.dragging && state.gestureMode === "vertical") {
-            // Modo arrastre táctil - física con inercia
-            state.verticalPos += state.verticalVel;
-            state.verticalVel *= 0.92;
-            targetVerticalPos = state.verticalPos;
-        } else {
-            // Modo scroll o reposo - interpolación suave
-            state.verticalPos += (targetVerticalPos - state.verticalPos) * VERTICAL_SMOOTH;
-            state.verticalVel *= 0.96;
-        }
-        
-        // Limitar al rango de niveles
-        state.verticalPos = Math.max(0, Math.min(LEVELS - 1, state.verticalPos));
-        
-        // SNAP - SOLO si no hay snapLock activo
-        if(!state.dragging && !state.snapLock) {
-            const targetLevel = Math.round(state.verticalPos);
-            const diff = targetLevel - state.verticalPos;
-            // Snap suave solo cuando está muy cerca
-            if(Math.abs(diff) < 0.01) {
-                if(diff !== 0) {
-                    console.log(`🎯 SNAP - ${state.verticalPos.toFixed(4)} → ${targetLevel}`);
-                }
-                state.verticalPos = targetLevel;
-                targetVerticalPos = targetLevel;
-            }
-        }
-        
-        const newActiveLevel = Math.round(state.verticalPos);
-        
-        if(newActiveLevel !== state.activeLevel) {
-            state.activeLevel = newActiveLevel;
-            updateLevelBadge(state.activeLevel);
-        }
-        
-        // ========== ROTACIÓN DE ANILLOS ==========
-        state.rings.forEach((ring, index) => {
-            ring.angle += ring.velocity;
-            ring.velocity *= INERTIA_DECAY;
-            
-            if(!state.dragging && index === state.activeLevel) {
-                const step = 360 / ITEMS;
-                const targetAngle = Math.round(ring.angle / step) * step;
-                ring.velocity += (targetAngle - ring.angle) * SNAP_STRENGTH;
-            }
-        });
-        
-        // ========== POSICIONAR Y RENDERIZAR ==========
-        const cameraPos = camera.object3D.position;
-        
-        state.rings.forEach((ring, levelIdx) => {
-            // Usar state.verticalPos interpolado
-            const yOffset = (state.verticalPos - levelIdx) * LEVEL_SPACING;
-            ring.entity.object3D.position.set(0, yOffset, 0);
-            
-            ring.entity.object3D.scale.set(1, 1, 1);
-            
-            const isActive = (levelIdx === state.activeLevel);
-            const items = ring.items;
-            const ringAngle = ring.angle;
-            
-            for(let i = 0; i < ITEMS; i++) {
-                const plane = items[i];
-                
-                const angle = ((360 / ITEMS) * i + ringAngle) * Math.PI / 180;
-                const x = Math.sin(angle) * RADIUS;
-                const z = Math.cos(angle) * RADIUS;
-                
-                plane.object3D.position.set(x, 0, z);
-                plane.object3D.lookAt(cameraPos);
-                
-                plane.setAttribute("material", "opacity", 1);
-                
-                if(isActive) {
-                    plane.setAttribute("material", "emissiveIntensity", 0.15);
-                } else {
-                    plane.setAttribute("material", "emissiveIntensity", 0.05);
-                }
-            }
-        });
-    }
-});
-
-scene.setAttribute("carousel-system", "");
-
-// =====================================================
-// PREVENIR SCROLL
-// =====================================================
-
-document.addEventListener("touchmove", e => {
-    if(e.target.closest("canvas")) e.preventDefault();
-}, { passive: false });
-
-document.addEventListener("wheel", e => {
-    if(e.target.closest("canvas")) e.preventDefault();
-}, { passive: false });
-
-// Actualizar distancia inicial
-camera.setAttribute("position", `0 0 ${CAM_DISTANCE}`);
-state.cameraDistance = CAM_DISTANCE;
-
-console.log("✅ Carrusel 3D iniciado | Planos por nivel:", ITEMS, "| Radio:", RADIUS);
-
-</script>
-
+  }
+  </script>
+  <script type="module" src="showroom.js"></script>
 </body>
 </html>

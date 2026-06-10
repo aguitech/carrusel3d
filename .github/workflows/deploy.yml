@@ -1,4 +1,4 @@
-name: Deploy to GitHub Pages
+name: Deploy to GitHub Pages (main + all dev* branches)
 
 'on':
   push:
@@ -6,6 +6,7 @@ name: Deploy to GitHub Pages
       - main
   workflow_dispatch:
 
+# Permitimos múltiples deploys concurrentes; el último gana
 concurrency: deploy-${{ github.ref }}
 
 permissions:
@@ -21,17 +22,55 @@ jobs:
         id: pages
         uses: actions/configure-pages@v4
 
-      - name: Checkout
+      # Siempre check out main
+      - name: Checkout main
         uses: actions/checkout@v4
         with:
+          ref: main
           path: _site
 
-      - name: Show structure
+      - name: List all dev* branches
+        id: list-devs
+        run: |
+          DEVS=$(git ls-remote --heads https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git 'refs/heads/dev*' | awk '{print $2}' | sed 's|refs/heads/||' | sort)
+          echo "Found dev branches:"
+          echo "$DEVS"
+          echo "devs<<EOF" >> $GITHUB_OUTPUT
+          echo "$DEVS" >> $GITHUB_OUTPUT
+          echo "EOF" >> $GITHUB_OUTPUT
+
+      - name: Checkout each dev branch into _site/<branch>/
+        env:
+          DEVS: ${{ steps.list-devs.outputs.devs }}
+        run: |
+          if [[ -z "$DEVS" ]]; then
+            echo "No dev branches to check out"
+            exit 0
+          fi
+          while IFS= read -r BRANCH; do
+            [[ -z "$BRANCH" ]] && continue
+            echo "Checking out $BRANCH into _site/$BRANCH/"
+            mkdir -p "_site/$BRANCH"
+            git clone --depth 1 --branch "$BRANCH" --single-branch "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" "/tmp/$BRANCH" 2>/dev/null || {
+              echo "  Failed to clone $BRANCH, skipping"
+              continue
+            }
+            shopt -s dotglob
+            for f in /tmp/$BRANCH/*; do
+              base=$(basename "$f")
+              [[ "$base" == ".git" ]] && continue
+              cp -r "$f" "_site/$BRANCH/"
+            done
+            shopt -u dotglob
+            rm -rf "/tmp/$BRANCH"
+          done <<< "$DEVS"
+
+      - name: Show final structure
         run: |
           echo "=== _site top-level ==="
           ls -la _site/
-          echo "=== imgs300 count ==="
-          ls _site/imgs300/ | wc -l
+          echo "=== Subdirs ==="
+          find _site -mindepth 1 -maxdepth 1 -type d
 
       - name: Upload artifact
         uses: actions/upload-pages-artifact@v3
